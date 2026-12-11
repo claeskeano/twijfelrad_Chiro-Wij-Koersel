@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Het Twijfelrad - Chiro "Wij" Koersel</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        wood: {
+                            950: '#140c08',
+                            900: '#1f120b',
+                            800: '#2d1b11',
+                            700: '#42281a',
+                        },
+                        chiro: {
+                            red: '#dc2626',
+                            dark: '#991b1b',
+                        },
+                        amber: {
+                            450: '#f59e0b',
+                            550: '#d97706',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-subtle': 'bounceSubtle 2s infinite',
+                    },
+                    keyframes: {
+                        bounceSubtle: {
+                            '0%, 100%': { transform: 'translateY(-3%)' },
+                            '50%': { transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Pub/Café Ambient Background & Scrollbar */
+        body {
+            background-color: #140c08;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(217, 119, 6, 0.18) 0%, rgba(20, 12, 8, 0.95) 70%),
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.01) 0px, rgba(255, 255, 255, 0.01) 2px, transparent 2px, transparent 8px);
+            color: #fef3c7;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom subtle wood grain shadow on the wheel */
+        .wheel-shadow {
+            box-shadow: 
+                0 0 0 8px #42281a,
+                0 0 0 12px #d97706,
+                0 20px 50px rgba(0, 0, 0, 0.85),
+                inset 0 0 30px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Pointer Triangle Glow */
+        .pointer-glow {
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.8));
+        }
+
+        /* Custom scrollbar for flavor list */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f120b;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #78350f;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #b45309;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-wood-950">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between border-b border-amber-900/40 bg-wood-950/85 backdrop-blur-md sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <!-- Jenever Shot Glass SVG Icon with Chiro Red Accent -->
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-chiro-red via-amber-500 to-amber-600 flex items-center justify-center shadow-lg shadow-red-950/50 text-white border border-amber-300/40 shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 2h8l-1 18H9L8 2z"/>
+                    <path d="M8.5 8h7"/>
+                    <path d="M7 22h10"/>
+                </svg>
+            </div>
+            <div>
+                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-chiro-red/20 border border-chiro-red/50 text-red-200 text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase mb-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-chiro-red"></span>
+                    Chiro "Wij" Koersel
+                </div>
+                <h1 class="font-serif text-xl sm:text-2xl font-black tracking-tight text-amber-400 leading-none">
+                    Het Twijfelrad
+                </h1>
+                <p id="headerSubtitle" class="text-[11px] sm:text-xs text-amber-200/75 font-medium tracking-wide uppercase mt-0.5">
+                    Laat je verrassen
+                </p>
+            </div>
+        </div>
+
+        <!-- Action Buttons: Sound, QR Code, Edit Flavors -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Guest Mode Indicator Badge (visible only in ?mode=play) -->
+            <span id="guestModeBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold">
+                🔒 Spelersmodus
+            </span>
+
+            <!-- Sound Toggle Button -->
+            <button id="soundToggleBtn" onclick="toggleSound()" aria-label="Geluid aan of uit" class="p-2.5 rounded-xl bg-wood-800 hover:bg-wood-700 border border-amber-700/40 text-amber-300 transition active:scale-95" title="Geluid aan/uit">
+                <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="soundOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-amber-600/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+            </button>
+
+            <!-- QR Code Modal Trigger (hidden in Guest Mode) -->
+            <button id="qrMenuBtn" onclick="openQrModal()" class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-wood-800 hover:bg-wood-700 border border-amber-700/40 text-amber-200 text-xs sm:text-sm font-semibold transition active:scale-95 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                <span class="hidden sm:inline">QR-Code</span>
+            </button>
+
+            <!-- Settings / Customize Flavors Trigger (hidden in Guest Mode) -->
+            <button id="settingsMenuBtn" onclick="openSettingsModal()" class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-wood-800 hover:bg-wood-700 border border-amber-700/40 text-amber-200 text-xs sm:text-sm font-semibold transition active:scale-95 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                </svg>
+                <span>Smaken (<span id="flavorCountBadge">20</span>)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Wheel Stage -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-4 sm:py-6 relative max-w-2xl mx-auto w-full">
+        
+        <!-- Status Subtitle -->
+        <div id="statusBanner" class="mb-3 sm:mb-4 text-center">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-950/80 border border-amber-700/40 text-amber-300 text-xs sm:text-sm font-medium shadow-inner">
+                <span class="w-2 h-2 rounded-full bg-chiro-red animate-ping"></span>
+                Laat je verrassen • Tik op het rad om te draaien!
+            </span>
+        </div>
+
+        <!-- Wheel Container -->
+        <div class="relative w-full max-w-[350px] sm:max-w-[440px] aspect-square flex items-center justify-center my-1">
+            
+            <!-- Top Clapper / Pointer -->
+            <div id="wheelPointer" class="absolute -top-4 sm:-top-5 left-1/2 -translate-x-1/2 z-20 pointer-glow origin-top transition-transform duration-75">
+                <svg width="42" height="52" viewBox="0 0 42 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 50L3 14C3 6.26801 11.0589 2 21 2C30.9411 2 39 6.26801 39 14L21 50Z" fill="url(#pointerGrad)" stroke="#fef3c7" stroke-width="2.5"/>
+                    <circle cx="21" cy="14" r="5" fill="#42281a"/>
+                    <defs>
+                        <linearGradient id="pointerGrad" x1="21" y1="2" x2="21" y2="50" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#fbbf24"/>
+                            <stop offset="1" stop-color="#b45309"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <!-- Interactive HTML5 Canvas -->
+            <div id="canvasWrapper" class="w-full h-full rounded-full wheel-shadow overflow-hidden cursor-pointer relative bg-wood-900 select-none">
+                <canvas id="wheelCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Center Hub Button -->
+            <button onclick="spinWheel()" id="centerHubBtn" aria-label="Draai het twijfelrad" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-amber-700 border-4 border-wood-900 shadow-2xl flex flex-col items-center justify-center text-wood-950 font-serif font-black text-xs sm:text-sm tracking-wider uppercase hover:scale-105 active:scale-95 transition z-10 cursor-pointer">
+                <span>DRAAI</span>
+            </button>
+        </div>
+
+        <!-- Primary Action CTA Button -->
+        <div class="w-full max-w-sm mt-6 sm:mt-8 flex flex-col items-center gap-3">
+            <button id="spinBtn" onclick="spinWheel()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-wood-950 font-black text-lg sm:text-xl tracking-wide uppercase shadow-[0_10px_30px_rgba(245,158,11,0.35)] border-2 border-amber-200/70 transition transform active:scale-95 flex items-center justify-center gap-3 cursor-pointer">
+                <span>🥃 DRAAI HET TWIJFELRAD!</span>
+            </button>
+
+            <!-- Last Spin History Pill (if any) -->
+            <div id="lastResultPill" class="hidden text-xs text-amber-300/80 bg-wood-900/90 border border-amber-800/40 px-4 py-1.5 rounded-full">
+                Vorige verrassing: <strong id="lastResultText" class="text-amber-400 font-semibold"></strong>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-3 px-4 text-center text-xs text-amber-200/60 border-t border-amber-900/30 bg-wood-950/75">
+        <span class="font-bold text-amber-400">Chiro "Wij" Koersel</span> • Het Twijfelrad • Geniet, maar drink met mate
+    </footer>
+
+    <!-- =====================================================================
+         MODAL 1: WINNING JENEVER CELEBRATION MODAL
+    ====================================================================== -->
+    <div id="winnerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-opacity">
+        <div class="bg-gradient-to-b from-wood-800 to-wood-950 border-2 border-amber-400 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-[0_0_60px_rgba(245,158,11,0.35)] relative transform transition-all scale-95 opacity-0" id="winnerCard">
+            
+            <!-- Decorative Top Badge -->
+            <div class="w-16 h-16 mx-auto -mt-14 mb-3 rounded-2xl bg-gradient-to-br from-chiro-red via-amber-400 to-amber-600 border-4 border-wood-900 flex items-center justify-center text-3xl shadow-xl animate-bounce-subtle">
+                🥃
+            </div>
+
+            <!-- Chiro "Wij" Koersel Ribbon -->
+            <div class="inline-block px-3 py-1 rounded-full bg-chiro-red/20 border border-chiro-red/50 text-red-200 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                Chiro "Wij" Koersel • Het Twijfelrad
+            </div>
+
+            <p class="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-400 mb-1">
+                Het Twijfelrad heeft gesproken!
+            </p>
+            <h2 class="text-lg sm:text-xl text-amber-100/90 font-medium mb-3">
+                Laat je verrassen door:
+            </h2>
+
+            <!-- Winning Flavor Display Box -->
+            <div class="py-5 px-4 my-3 rounded-2xl bg-wood-950/90 border border-amber-500/50 shadow-inner">
+                <div id="winningFlavorName" class="font-serif text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 leading-tight">
+                    Citroenjenever
+                </div>
+                <p id="winningFlavorTagline" class="text-xs sm:text-sm text-amber-300/80 mt-2 italic">
+                    "Schol! Op een gezellige avond met Chiro 'Wij' Koersel!"
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col gap-2.5 mt-6">
+                <button onclick="closeWinnerModalAndSpin()" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-wood-950 font-bold text-base shadow-lg transition active:scale-95 cursor-pointer">
+                    🔄 Nog een keer draaien
+                </button>
+                
+                <div id="winnerSecondaryGrid" class="grid grid-cols-2 gap-2.5">
+                    <button id="removeWinnerBtn" onclick="removeWinningFlavor()" class="py-3 px-3 rounded-xl bg-wood-900 hover:bg-red-950/80 border border-red-800/50 text-red-300 text-xs sm:text-sm font-semibold transition active:scale-95 cursor-pointer">
+                        🗑️ Verwijder smaak
+                    </button>
+                    <button id="closeWinnerBtn" onclick="closeWinnerModal()" class="py-3 px-3 rounded-xl bg-wood-900 hover:bg-wood-700 border border-amber-700/40 text-amber-200 text-xs sm:text-sm font-semibold transition active:scale-95 cursor-pointer">
+                        Sluiten
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: SETTINGS / CUSTOMIZE 20 FLAVORS MODAL
+    ====================================================================== -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-wood-900 border border-amber-600/50 rounded-3xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-amber-800/40 flex items-center justify-between bg-wood-950/60">
+                <div>
+                    <h3 class="font-serif text-xl font-bold text-amber-400">Smaken op Het Twijfelrad</h3>
+                    <p class="text-xs text-amber-200/70">Pas de lijst aan voor Chiro "Wij" Koersel</p>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-wood-800 text-amber-300 hover:bg-wood-700">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Add New Flavor Input -->
+            <div class="p-4 bg-wood-950/40 border-b border-amber-800/30">
+                <form onsubmit="addNewFlavor(event)" class="flex gap-2">
+                    <input type="text" id="newFlavorInput" maxlength="28" placeholder="Nieuwe smaak toevoegen (bijv. Speculaas)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-wood-950 border border-amber-700/50 text-amber-100 placeholder-amber-200/30 text-sm focus:outline-none focus:border-amber-400">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-wood-950 font-bold text-sm transition active:scale-95 whitespace-nowrap">
+                        + Toevoegen
+                    </button>
+                </form>
+            </div>
+
+            <!-- Scrollable List of Flavors -->
+            <div id="flavorListContainer" class="flex-1 overflow-y-auto p-4 space-y-2">
+                <!-- Populated dynamically via JavaScript -->
+            </div>
+
+            <!-- Modal Footer Controls -->
+            <div class="p-4 border-t border-amber-800/40 bg-wood-950/80 flex items-center justify-between gap-3">
+                <button onclick="resetDefaultFlavors()" class="px-4 py-2.5 rounded-xl bg-wood-800 hover:bg-wood-700 border border-amber-700/40 text-amber-300 text-xs sm:text-sm font-semibold transition">
+                    ↺ Herstel standaard 20
+                </button>
+                <button onclick="closeSettingsModal()" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-wood-950 font-bold text-sm shadow-md transition">
+                    Klaar &amp; Opslaan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: QR-CODE GENERATOR FOR CHIRO "WIJ" KOERSEL
+    ====================================================================== -->
+    <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-wood-900 border border-amber-500/60 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative">
+            
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 p-2 rounded-xl bg-wood-800 text-amber-300 hover:bg-wood-700">
+                ✕
+            </button>
+
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-chiro-red/20 border border-chiro-red/50 text-red-200 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+                Chiro "Wij" Koersel
+            </span>
+            <h3 class="font-serif text-2xl font-bold text-amber-400">QR-Code voor op de toog</h3>
+            <p class="text-xs sm:text-sm text-amber-200/80 mt-1 mb-4">
+                Wie deze QR-code scant opent <strong class="text-amber-300">Het Twijfelrad</strong> in de vergrendelde spelersmodus: gasten kunnen enkel draaien en niets aanpassen!
+            </p>
+
+            <!-- QR Code Display Box -->
+            <div class="bg-white p-4 rounded-2xl inline-block shadow-inner mx-auto my-2 border-4 border-amber-400">
+                <div id="qrcodeContainer" class="flex items-center justify-center"></div>
+            </div>
+
+            <!-- Custom URL Input -->
+            <div class="mt-4 text-left">
+                <label for="qrUrlInput" class="block text-xs font-semibold text-amber-300 mb-1">
+                    Spelerslink (bevat automatisch <code class="text-amber-400">?mode=play</code>):
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="qrUrlInput" oninput="updateQrCode()" class="flex-1 px-3 py-2 rounded-xl bg-wood-950 border border-amber-700/50 text-amber-100 text-xs focus:outline-none focus:border-amber-400" placeholder="https://het-twijfelrad.be/?mode=play">
+                    <button onclick="copyQrUrl()" id="copyUrlBtn" class="px-3 py-2 rounded-xl bg-wood-800 hover:bg-wood-700 border border-amber-700/50 text-amber-200 text-xs font-semibold whitespace-nowrap">
+                        Kopieer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Download / Preview Actions -->
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button onclick="downloadQrPoster()" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-wood-950 font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer">
+                    ⬇️ Download Poster
+                </button>
+                <button onclick="previewGuestMode()" class="py-3 px-4 rounded-xl bg-wood-800 hover:bg-wood-700 border border-amber-500/50 text-amber-300 font-semibold text-xs sm:text-sm transition active:scale-95 cursor-pointer">
+                    👁️ Test Spelersmodus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast (replaces alert) -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-amber-500 text-wood-950 font-bold text-sm shadow-2xl transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        Melding
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION LOGIC (CANVAS WHEEL, AUDIO, STORAGE, QR POSTER)
+    ====================================================================== -->
+    <script>
+        // 1. Default 20 Belgian & Dutch Jenever Flavors
+        const DEFAULT_FLAVORS = [
+            "Oude Jenever",
+            "Jonge Jenever",
+            "Graanjenever",
+            "Citroenjenever",
+            "Appel & Kaneel",
+            "Vanille",
+            "Chocolade",
+            "Bessenjenever",
+            "Passievrucht",
+            "Speculaas",
+            "Koffie",
+            "Hazelnoot",
+            "Bosvruchten",
+            "Perzik",
+            "Cactus",
+            "Drop",
+            "Violetjes",
+            "Gember",
+            "Karamel",
+            "Korenwijn"
+        ];
+
+        // Pub-inspired warm color palette with Chiro-red touch
+        const SEGMENT_COLORS = [
+            "#991b1b", // Chiro Warm Red
+            "#b45309", // Rich Copper
+            "#78350f", // Deep Oak
+            "#d97706", // Golden Amber
+            "#451a03"  // Dark Espresso Wood
+        ];
+
+        // Fun festive Dutch toasts tailored for Chiro "Wij" Koersel
+        const TOAST_TAGLINES = [
+            "Schol! Op een onvergetelijke avond bij Chiro 'Wij' Koersel!",
+            "Santé! Laat je verrassen door deze topper!",
+            "Proost! Geen weg meer terug!",
+            "Op je gezondheid! Laat maar vloeien!",
+            "Een echte klassieker voor de liefhebber!"
+        ];
+
+        // Application State
+        let flavors = [];
+        let currentAngle = 0; // In radians
+        let isSpinning = false;
+        let soundEnabled = true;
+        let audioCtx = null;
+        let lastTickIndex = -1;
+        let currentWinningIndex = -1;
+        let qrCodeInstance = null;
+        let isGuestMode = false;
+
+        // DOM Elements
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const pointerEl = document.getElementById('wheelPointer');
+        const spinBtn = document.getElementById('spinBtn');
+
+        // =====================================================================
+        // INITIALIZATION & STORAGE
+        // =====================================================================
+        function initApp() {
+            // Detect locked Guest Mode (?mode=play)
+            const urlParams = new URLSearchParams(window.location.search);
+            isGuestMode = urlParams.get('mode') === 'play';
+
+            loadFlavorsFromStorage();
+            applyModeRestrictions();
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Allow clicking/tapping directly on the canvas to spin
+            canvas.addEventListener('click', () => {
+                if (!isSpinning) spinWheel();
+            });
+
+            // Initialize QR code URL input with ?mode=play appended
+            document.getElementById('qrUrlInput').value = buildPlayModeUrl();
+        }
+
+        function buildPlayModeUrl() {
+            if (window.location.href.startsWith('http')) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('mode', 'play');
+                return url.toString();
+            }
+            return 'https://het-twijfelrad.be/?mode=play';
+        }
+
+        function applyModeRestrictions() {
+            if (!isGuestMode) return;
+
+            // Hide organizer-only buttons
+            const qrMenuBtn = document.getElementById('qrMenuBtn');
+            const settingsMenuBtn = document.getElementById('settingsMenuBtn');
+            const removeWinnerBtn = document.getElementById('removeWinnerBtn');
+            const winnerSecondaryGrid = document.getElementById('winnerSecondaryGrid');
+            const guestModeBadge = document.getElementById('guestModeBadge');
+            const headerSubtitle = document.getElementById('headerSubtitle');
+
+            if (qrMenuBtn) qrMenuBtn.remove();
+            if (settingsMenuBtn) settingsMenuBtn.remove();
+            if (removeWinnerBtn) removeWinnerBtn.remove();
+
+            if (winnerSecondaryGrid) {
+                winnerSecondaryGrid.classList.remove('grid-cols-2');
+                winnerSecondaryGrid.classList.add('grid-cols-1');
+            }
+
+            if (guestModeBadge) {
+                guestModeBadge.classList.remove('hidden');
+                guestModeBadge.classList.add('inline-flex');
+            }
+
+            if (headerSubtitle) {
+                headerSubtitle.textContent = 'Laat je verrassen • Scan & Draai';
+            }
+        }
+
+        function previewGuestMode() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'play');
+            window.location.href = url.toString();
+        }
+
+        function loadFlavorsFromStorage() {
+            try {
+                const saved = localStorage.getItem('het_twijfelrad_chiro_koersel_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length >= 2) {
+                        flavors = parsed;
+                    } else {
+                        flavors = [...DEFAULT_FLAVORS];
+                    }
+                } else {
+                    flavors = [...DEFAULT_FLAVORS];
+                }
+            } catch (e) {
+                flavors = [...DEFAULT_FLAVORS];
+            }
+            updateFlavorCountBadge();
+        }
+
+        function saveFlavorsToStorage() {
+            try {
+                localStorage.setItem('het_twijfelrad_chiro_koersel_v1', JSON.stringify(flavors));
+            } catch (e) {
+                console.warn('Kon smaken niet opslaan in localStorage', e);
+            }
+            updateFlavorCountBadge();
+            drawWheel();
+        }
+
+        function updateFlavorCountBadge() {
+            const badge = document.getElementById('flavorCountBadge');
+            if (badge) {
+                badge.textContent = flavors.length;
+            }
+        }
+
+        // =====================================================================
+        // WEB AUDIO API SOUND EFFECTS (TICKS & FANFARE)
+        // =====================================================================
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+            showToast(soundEnabled ? '🔊 Geluid ingeschakeld' : '🔇 Geluid gedempt');
+        }
+
+        function playTickSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(650, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.045);
+
+                gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    const startTime = audioCtx.currentTime + idx * 0.09;
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    gain.gain.setValueAtTime(0.2, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.46);
+                });
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        // HTML5 CANVAS WHEEL RENDERING
+        // =====================================================================
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvasWrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const wrapper = document.getElementById('canvasWrapper');
+            const size = wrapper.getBoundingClientRect().width;
+            if (size <= 0) return;
+
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const radius = size / 2;
+            const numSegments = flavors.length;
+            const arcSize = (2 * Math.PI) / numSegments;
+
+            ctx.clearRect(0, 0, size, size);
+
+            for (let i = 0; i < numSegments; i++) {
+                const startAngle = currentAngle + i * arcSize;
+                const endAngle = startAngle + arcSize;
+
+                let colorIdx = i % SEGMENT_COLORS.length;
+                if (i === numSegments - 1 && colorIdx === 0) {
+                    colorIdx = 1;
+                }
+
+                // Draw Segment Wedge
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = SEGMENT_COLORS[colorIdx];
+                ctx.fill();
+
+                // Gold/Amber divider line
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+                ctx.stroke();
+
+                // Draw Outer Brass Peg (Pin) at segment border
+                const pegX = centerX + Math.cos(startAngle) * (radius - 9);
+                const pegY = centerY + Math.sin(startAngle) * (radius - 9);
+                ctx.beginPath();
+                ctx.arc(pegX, pegY, 3, 0, 2 * Math.PI);
+                ctx.fillStyle = '#fde68a';
+                ctx.fill();
+
+                // Draw Flavor Text radially
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + arcSize / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                const baseFontSize = size < 370 ? 11.5 : 13.5;
+                const adjustedFontSize = numSegments > 22 ? baseFontSize - 1.5 : baseFontSize;
+                ctx.font = `700 ${adjustedFontSize}px Inter, sans-serif`;
+
+                ctx.fillStyle = '#fef3c7';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+                ctx.shadowBlur = 3;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+
+                let label = flavors[i];
+                if (label.length > 18) {
+                    label = label.substring(0, 16) + '…';
+                }
+
+                ctx.fillText(label, radius - 22, 0);
+                ctx.restore();
+            }
+
+            // Inner decorative ring around center hub
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, size * 0.14, 0, 2 * Math.PI);
+            ctx.fillStyle = '#2d1b11';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#f59e0b';
+            ctx.stroke();
+        }
+
+        // =====================================================================
+        // SPIN PHYSICS & EASING ANIMATION
+        // =====================================================================
+        function spinWheel() {
+            if (isSpinning) return;
+            if (flavors.length < 2) {
+                showToast('⚠️ Voeg minstens 2 smaken toe om te draaien!');
+                openSettingsModal();
+                return;
+            }
+
+            initAudioContext();
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinBtn.classList.add('opacity-60', 'cursor-not-allowed');
+
+            const extraSpins = (5 + Math.random() * 3) * 2 * Math.PI;
+            const randomStopOffset = Math.random() * 2 * Math.PI;
+            const startAngle = currentAngle;
+            const targetAngle = startAngle + extraSpins + randomStopOffset;
+
+            const duration = 4600 + Math.random() * 1200;
+            const startTime = performance.now();
+
+            function animateSpin(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                const easeOut = 1 - Math.pow(1 - progress, 4.2);
+                currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+
+                const activeIndex = getSegmentIndexAtTopPointer(currentAngle);
+                if (activeIndex !== lastTickIndex) {
+                    lastTickIndex = activeIndex;
+                    playTickSound();
+                    animatePointerBounce();
+                }
+
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateSpin);
+                } else {
+                    currentAngle = currentAngle % (2 * Math.PI);
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+
+                    const winnerIdx = getSegmentIndexAtTopPointer(currentAngle);
+                    handleWin(winnerIdx);
+                }
+            }
+
+            requestAnimationFrame(animateSpin);
+        }
+
+        function getSegmentIndexAtTopPointer(angle) {
+            const numSegments = flavors.length;
+            const arcSize = (2 * Math.PI) / numSegments;
+            const pointerAngle = (1.5 * Math.PI - (angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            return Math.floor(pointerAngle / arcSize) % numSegments;
+        }
+
+        function animatePointerBounce() {
+            pointerEl.style.transform = 'translateX(-50%) rotate(-16deg)';
+            setTimeout(() => {
+                pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
+            }, 55);
+        }
+
+        // =====================================================================
+        // CELEBRATION & WINNER MODAL
+        // =====================================================================
+        function handleWin(winnerIdx) {
+            currentWinningIndex = winnerIdx;
+            const winningFlavor = flavors[winnerIdx];
+
+            // Update last result badge
+            document.getElementById('lastResultText').textContent = winningFlavor;
+            document.getElementById('lastResultPill').classList.remove('hidden');
+
+            // Populate Winner Modal
+            document.getElementById('winningFlavorName').textContent = winningFlavor;
+            const randomTagline = TOAST_TAGLINES[Math.floor(Math.random() * TOAST_TAGLINES.length)];
+            document.getElementById('winningFlavorTagline').textContent = `"${randomTagline}"`;
+
+            // Disable remove button if only 2 flavors left (Organizer mode only)
+            const removeBtn = document.getElementById('removeWinnerBtn');
+            if (removeBtn) {
+                if (flavors.length <= 2) {
+                    removeBtn.disabled = true;
+                    removeBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                } else {
+                    removeBtn.disabled = false;
+                    removeBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                }
+            }
+
+            // Show Modal with animation
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerCard');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => {
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            }, 20);
+
+            playWinSound();
+            triggerConfetti();
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 80,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#dc2626', '#fbbf24', '#d97706', '#fef3c7']
+                });
+            }
+        }
+
+        function closeWinnerModal() {
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerCard');
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        function closeWinnerModalAndSpin() {
+            closeWinnerModal();
+            setTimeout(() => {
+                spinWheel();
+            }, 250);
+        }
+
+        function removeWinningFlavor() {
+            if (isGuestMode) return;
+            if (flavors.length <= 2) {
+                showToast('⚠️ Er moeten minstens 2 smaken overblijven!');
+                return;
+            }
+            if (currentWinningIndex >= 0 && currentWinningIndex < flavors.length) {
+                const removed = flavors.splice(currentWinningIndex, 1)[0];
+                saveFlavorsToStorage();
+                showToast(`🗑️ "${removed}" verwijderd van het rad`);
+                closeWinnerModal();
+            }
+        }
+
+        // =====================================================================
+        // CUSTOMIZE FLAVORS SETTINGS MODAL (BLOCKED IN GUEST MODE)
+        // =====================================================================
+        function openSettingsModal() {
+            if (isGuestMode) return;
+            renderFlavorList();
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderFlavorList() {
+            const container = document.getElementById('flavorListContainer');
+            container.innerHTML = '';
+
+            flavors.forEach((flavor, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-wood-950/90 border border-amber-800/40 rounded-xl px-3 py-2';
+
+                row.innerHTML = `
+                    <span class="w-6 text-xs font-bold text-amber-500/80">${index + 1}.</span>
+                    <input 
+                        type="text" 
+                        value="${escapeHtml(flavor)}" 
+                        maxlength="28"
+                        onchange="updateFlavorName(${index}, this.value)"
+                        class="flex-1 bg-transparent text-amber-100 text-sm font-medium focus:outline-none focus:text-amber-300"
+                    >
+                    <button 
+                        onclick="deleteFlavorAtIndex(${index})" 
+                        title="Verwijder smaak"
+                        class="p-1.5 rounded-lg text-amber-500/60 hover:text-red-400 hover:bg-red-950/50 transition ${flavors.length <= 2 ? 'opacity-30 pointer-events-none' : ''}"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function addNewFlavor(event) {
+            event.preventDefault();
+            if (isGuestMode) return;
+            const input = document.getElementById('newFlavorInput');
+            const val = input.value.trim();
+            if (!val) return;
+
+            if (flavors.length >= 30) {
+                showToast('⚠️ Maximaal 30 smaken mogelijk op het rad');
+                return;
+            }
+
+            flavors.push(val);
+            input.value = '';
+            saveFlavorsToStorage();
+            renderFlavorList();
+            showToast(`✅ "${val}" toegevoegd!`);
+        }
+
+        function updateFlavorName(index, newValue) {
+            if (isGuestMode) return;
+            const trimmed = newValue.trim();
+            if (trimmed) {
+                flavors[index] = trimmed;
+                saveFlavorsToStorage();
+            } else {
+                renderFlavorList();
+            }
+        }
+
+        function deleteFlavorAtIndex(index) {
+            if (isGuestMode) return;
+            if (flavors.length <= 2) {
+                showToast('⚠️ Minimaal 2 smaken nodig!');
+                return;
+            }
+            flavors.splice(index, 1);
+            saveFlavorsToStorage();
+            renderFlavorList();
+        }
+
+        function resetDefaultFlavors() {
+            if (isGuestMode) return;
+            flavors = [...DEFAULT_FLAVORS];
+            saveFlavorsToStorage();
+            renderFlavorList();
+            showToast('🔄 Standaard 20 jeneversoorten hersteld');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // =====================================================================
+        // QR CODE GENERATOR & PRINT POSTER DOWNLOAD (BLOCKED IN GUEST MODE)
+        // =====================================================================
+        function openQrModal() {
+            if (isGuestMode) return;
+            const modal = document.getElementById('qrModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            updateQrCode();
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById('qrModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateQrCode() {
+            const container = document.getElementById('qrcodeContainer');
+            let urlVal = document.getElementById('qrUrlInput').value.trim() || 'https://het-twijfelrad.be/?mode=play';
+            
+            // Ensure ?mode=play is always present in the generated QR link
+            try {
+                if (urlVal.startsWith('http://') || urlVal.startsWith('https://')) {
+                    const parsedUrl = new URL(urlVal);
+                    if (parsedUrl.searchParams.get('mode') !== 'play') {
+                        parsedUrl.searchParams.set('mode', 'play');
+                        urlVal = parsedUrl.toString();
+                    }
+                }
+            } catch (e) {}
+
+            container.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                qrCodeInstance = new QRCode(container, {
+                    text: urlVal,
+                    width: 190,
+                    height: 190,
+                    colorDark: "#1f120b",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+        }
+
+        function copyQrUrl() {
+            const input = document.getElementById('qrUrlInput');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('📋 Link gekopieerd naar klembord!');
+            } catch (e) {
+                showToast('Kon link niet kopiëren');
+            }
+        }
+
+        function downloadQrPoster() {
+            const qrCanvas = document.querySelector('#qrcodeContainer canvas');
+            const qrImg = document.querySelector('#qrcodeContainer img');
+            
+            if (!qrCanvas && !qrImg) {
+                showToast('⚠️ Kon QR-code poster niet genereren');
+                return;
+            }
+
+            // Build a high-res print-ready poster for Chiro "Wij" Koersel
+            const posterCanvas = document.createElement('canvas');
+            const pWidth = 800;
+            const pHeight = 1040;
+            posterCanvas.width = pWidth;
+            posterCanvas.height = pHeight;
+            const pCtx = posterCanvas.getContext('2d');
+
+            // Dark Wood Background
+            pCtx.fillStyle = '#1f120b';
+            pCtx.fillRect(0, 0, pWidth, pHeight);
+
+            // Outer Decorative Amber Border
+            pCtx.strokeStyle = '#f59e0b';
+            pCtx.lineWidth = 14;
+            pCtx.strokeRect(28, 28, pWidth - 56, pHeight - 56);
+
+            // Chiro Red Top Banner Pill
+            pCtx.fillStyle = '#dc2626';
+            pCtx.beginPath();
+            pCtx.roundRect(pWidth / 2 - 210, 75, 420, 54, 27);
+            pCtx.fill();
+
+            pCtx.fillStyle = '#ffffff';
+            pCtx.font = '800 24px Inter, sans-serif';
+            pCtx.textAlign = 'center';
+            pCtx.textBaseline = 'middle';
+            pCtx.fillText('CHIRO "WIJ" KOERSEL', pWidth / 2, 103);
+
+            // Main Poster Title: Het Twijfelrad
+            pCtx.fillStyle = '#fbbf24';
+            pCtx.font = '900 66px "Playfair Display", Georgia, serif';
+            pCtx.fillText('Het Twijfelrad', pWidth / 2, 205);
+
+            // Subtitle: Laat je verrassen!
+            pCtx.fillStyle = '#fde68a';
+            pCtx.font = '600 30px Inter, sans-serif';
+            pCtx.fillText('Laat je verrassen!', pWidth / 2, 270);
+
+            // White QR Card Box
+            const qrBoxSize = 440;
+            const qrBoxX = (pWidth - qrBoxSize) / 2;
+            const qrBoxY = 335;
+
+            pCtx.fillStyle = '#ffffff';
+            pCtx.beginPath();
+            pCtx.roundRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 32);
+            pCtx.fill();
+
+            pCtx.strokeStyle = '#f59e0b';
+            pCtx.lineWidth = 8;
+            pCtx.stroke();
+
+            // Draw QR code inside white card
+            const qrSource = qrCanvas || qrImg;
+            const qrPadding = 36;
+            pCtx.drawImage(
+                qrSource,
+                qrBoxX + qrPadding,
+                qrBoxY + qrPadding,
+                qrBoxSize - qrPadding * 2,
+                qrBoxSize - qrPadding * 2
+            );
+
+            // Bottom Call-to-action
+            pCtx.fillStyle = '#fef3c7';
+            pCtx.font = '700 32px Inter, sans-serif';
+            pCtx.fillText('📱 Scan de QR-code & draai aan het rad!', pWidth / 2, 855);
+
+            pCtx.fillStyle = 'rgba(254, 243, 199, 0.65)';
+            pCtx.font = '500 21px Inter, sans-serif';
+            pCtx.fillText('Geniet, maar drink met mate • Chiro "Wij" Koersel', pWidth / 2, 925);
+
+            // Trigger Download
+            const link = document.createElement('a');
+            link.download = 'het-twijfelrad-chiro-wij-koersel-poster.png';
+            link.href = posterCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('⬇️ QR-Poster voor Chiro "Wij" Koersel gedownload!');
+        }
+
+        // =====================================================================
+        // TOAST NOTIFICATION HELPER
+        // =====================================================================
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-6');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-6');
+            }, 2600);
+        }
+
+        // Start application on page load
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
