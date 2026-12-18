@@ -4,345 +4,435 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Het Twijfelrad — Chiro "Wij" Koersel</title>
+  <!-- Tailwind CSS voor responsive opmaak -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js voor het genereren van de deelbare QR-code -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <!-- Google Fonts: Inter & Playfair Display voor de chique serif-koppen -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #171014;
-      --card: #241820;
-      --accent: #d92b2b;
-      --gold: #f4c44e;
-      --text: #fff7ed;
-      --muted: #d8c5b8;
+      --bg: #140c06;
+      --surface: #221309;
+      --card: #1b0f08;
+      --crimson: #8f1d18;
+      --amber: #e59a1b;
+      --gold: #f5c344;
+      --text: #fff5e6;
+      --muted: #d8be9a;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #3b1c26, var(--bg) 68%);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(229, 154, 27, 0.22), transparent 50%),
+        radial-gradient(circle at 50% 90%, rgba(143, 29, 24, 0.28), transparent 55%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 18px 14px 36px;
       overflow-x: hidden;
     }
+
+    .font-serif-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    /* Confetti laag boven alles */
     #confettiCanvas {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 40;
+      z-index: 60;
     }
-    header {
-      width: 100%;
-      max-width: 820px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    .badge {
-      display: inline-block;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      padding: 5px 11px;
-      border-radius: 999px;
-      text-transform: uppercase;
-    }
-    h1 { margin: 5px 0 0; font-size: clamp(28px, 5.5vw, 38px); line-height: 1.05; }
-    .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      background: #392833;
-      color: var(--text);
-    }
-    button:hover { filter: brightness(1.1); }
-    button.primary {
-      background: linear-gradient(135deg, var(--accent), #ff5a36);
-      color: #fff;
-      font-size: 18px;
-      padding: 14px 30px;
-      border-radius: 999px;
-      box-shadow: 0 10px 24px rgba(217, 43, 43, 0.35);
-    }
-    .stage {
-      position: relative;
-      width: min(92vw, 460px);
-      aspect-ratio: 1 / 1;
-      display: grid;
-      place-items: center;
-      margin: 8px 0 16px;
-    }
-    .pointer {
+
+    /* Klepper-wijzer bovenaan het rad */
+    .pointer-wrap {
       position: absolute;
-      top: -12px;
-      z-index: 6;
-      width: 0; height: 0;
-      border-left: 20px solid transparent;
-      border-right: 20px solid transparent;
-      border-top: 42px solid var(--gold);
-      filter: drop-shadow(0 5px 7px rgba(0,0,0,0.55));
-      transform-origin: 50% 0%;
-      transition: transform 0.05s ease;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      transform-origin: 50% 12%;
+      transition: transform 0.055s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+      pointer-events: none;
     }
-    .pointer.tick { transform: rotate(-15deg); }
-    canvas#wheel {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      box-shadow: 0 0 0 8px #2c1e26, 0 0 0 11px var(--gold), 0 18px 42px rgba(0,0,0,0.6);
+
+    .pointer-wrap.tick {
+      transform: translateX(-50%) rotate(-18deg);
+    }
+
+    /* Ronde gouden DRAAI-knop exact in het midden */
+    .center-spin-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      width: clamp(82px, 21%, 104px);
+      height: clamp(82px, 21%, 104px);
+      border-radius: 9999px;
+      border: 4px solid var(--gold);
+      background: radial-gradient(circle at 35% 28%, #ffe17d, var(--amber) 62%, #8a4b06 100%);
+      color: #1c0f06;
+      font-weight: 900;
+      font-size: clamp(14px, 3.6vw, 17px);
+      letter-spacing: 0.09em;
+      box-shadow:
+        0 0 0 8px #1a0e06,
+        0 0 0 11px rgba(245, 195, 68, 0.45),
+        0 12px 26px rgba(0, 0, 0, 0.85);
+      transition: transform 0.14s ease, filter 0.15s ease;
       cursor: pointer;
     }
-    .meta-bar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 13px;
+
+    .center-spin-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translate(-50%, -50%) scale(1.04);
     }
-    .panel {
-      width: 100%;
-      max-width: 820px;
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 16px;
-      padding: 16px;
-      margin-top: 14px;
-      display: none;
+
+    .center-spin-btn:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.96);
     }
-    .panel.open { display: block; }
-    .panel-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+
+    .center-spin-btn:disabled {
+      cursor: not-allowed;
+      filter: brightness(0.88);
     }
-    .items-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
-      gap: 8px;
+
+    /* Pop-up animatie */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .chip {
-      background: #32222c;
-      padding: 8px 10px;
-      border-radius: 9px;
-      font-size: 13px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .chip button {
-      padding: 4px 8px;
-      font-size: 12px;
-      background: #5c2429;
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.74);
-      display: none;
-      place-items: center;
-      padding: 16px;
-      z-index: 30;
-    }
-    .modal-backdrop.open { display: grid; }
-    .modal {
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 20px;
-      padding: 24px;
-      width: min(92vw, 440px);
-      text-align: center;
-    }
-    .winner-name {
-      font-size: clamp(26px, 6vw, 32px);
-      font-weight: 900;
-      color: var(--gold);
-      margin: 12px 0 8px;
-    }
-    .winner-tagline {
-      margin: 0 auto;
-      max-width: 34ch;
-      color: var(--text);
-      font-size: 15px;
-      line-height: 1.45;
-    }
-    #qrcode {
-      display: inline-flex;
-      padding: 12px;
-      background: #fff;
-      border-radius: 12px;
-      margin: 12px 0;
-    }
-    .url-box {
-      font-size: 12px;
-      word-break: break-all;
-      background: #171014;
-      padding: 8px 10px;
-      border-radius: 8px;
-      color: var(--muted);
-    }
-    footer {
-      margin-top: 22px;
-      color: var(--muted);
-      font-size: 13px;
-      text-align: center;
+
+    .modal-card-anim {
+      animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
   </style>
 </head>
-<body>
+<body class="flex flex-col items-center px-3 sm:px-5 py-4 sm:py-6">
+  <!-- Confetti canvas -->
   <canvas id="confettiCanvas"></canvas>
 
-  <header>
+  <!-- Bovenbalk met titel en 3 actieknoppen -->
+  <header class="w-full max-w-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
     <div>
-      <span class="badge">Chiro "Wij" Koersel</span>
-      <h1>Het Twijfelrad</h1>
-      <p class="subtitle">Laat je verrassen</p>
+      <span class="inline-block bg-[#8f1d18] text-[#ffe8c2] border border-[#f5c344]/40 text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full">
+        Chiro "Wij" Koersel • Het Twijfelrad
+      </span>
+      <h1 class="font-serif-display text-3xl sm:text-4xl font-bold text-[#f5c344] mt-1.5 leading-tight">
+        Het Twijfelrad
+      </h1>
+      <p class="text-sm text-[#d8be9a]">Laat je verrassen</p>
     </div>
-    <div class="toolbar">
-      <button id="muteBtn" type="button">Geluid: Aan</button>
-      <button id="listBtn" type="button">Mijn lijst (18)</button>
-      <button id="qrBtn" type="button">QR-Code</button>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        id="muteBtn"
+        type="button"
+        class="px-3.5 py-2.5 rounded-xl bg-[#221309] hover:bg-[#2f1b0d] border border-[#f5c344]/35 text-[#fff5e6] text-xs sm:text-sm font-bold transition"
+      >
+        🔊 Geluid: Aan
+      </button>
+      <button
+        id="listBtn"
+        type="button"
+        class="px-3.5 py-2.5 rounded-xl bg-[#221309] hover:bg-[#2f1b0d] border border-[#f5c344]/35 text-[#fff5e6] text-xs sm:text-sm font-bold transition"
+      >
+        🍹 Mijn lijst (18)
+      </button>
+      <button
+        id="qrBtn"
+        type="button"
+        class="px-3.5 py-2.5 rounded-xl bg-[#221309] hover:bg-[#2f1b0d] border border-[#f5c344]/35 text-[#f5c344] text-xs sm:text-sm font-bold transition"
+      >
+        📱 QR-Code
+      </button>
     </div>
   </header>
 
-  <div class="stage">
-    <div id="pointer" class="pointer"></div>
-    <canvas id="wheel" width="600" height="600"></canvas>
-  </div>
-
-  <button id="spinBtn" class="primary" type="button">DRAAI HET TWIJFELRAD!</button>
-  <div class="meta-bar">
-    <span id="remainingInfo">18 dranken over op jouw toestel</span>
-    <span id="modeInfo"></span>
-  </div>
-
-  <section id="listPanel" class="panel">
-    <div class="panel-head">
-      <div>
-        <strong>Jouw persoonlijke lijst</strong>
-        <div class="subtitle">Verwijder hier dranken die je al gedronken hebt (enkel op jouw toestel).</div>
+  <!-- Hoofdpodium met het Twijfelrad -->
+  <main class="w-full max-w-3xl flex flex-col items-center my-auto">
+    <div id="wheelContainer" class="relative w-[min(92vw,490px)] aspect-square flex items-center justify-center my-2">
+      <!-- Gouden klepper-wijzer bovenaan -->
+      <div id="pointer" class="pointer-wrap" aria-hidden="true">
+        <svg width="42" height="48" viewBox="0 0 42 48" fill="none">
+          <path d="M21 46L3 8C1.8 5.2 3.8 2 6.8 2H35.2C38.2 2 40.2 5.2 39 8L21 46Z" fill="url(#ptrGold)" stroke="#140c06" stroke-width="2.5"/>
+          <circle cx="21" cy="11" r="4" fill="#140c06"/>
+          <defs>
+            <linearGradient id="ptrGold" x1="21" y1="2" x2="21" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffe680"/>
+              <stop offset="55%" stop-color="#f5c344"/>
+              <stop offset="100%" stop-color="#b86d09"/>
+            </linearGradient>
+          </defs>
+        </svg>
       </div>
-      <button id="resetPersonalBtn" type="button">Herstel 18 dranken</button>
-    </div>
-    <div id="itemsList" class="items-grid"></div>
-  </section>
 
-  <div id="winnerModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="badge">Chiro "Wij" Koersel</div>
-      <div class="winner-name" id="winnerText"></div>
-      <p id="winnerTagline" class="winner-tagline"></p>
-      <div style="margin-top:18px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button id="spinAgainBtn" class="primary" type="button" style="font-size:15px; padding:10px 22px;">Opnieuw draaien</button>
-        <button id="closeWinnerBtn" type="button">Sluiten</button>
+      <!-- Het HTML5 Canvas Rad -->
+      <canvas
+        id="wheel"
+        class="w-full h-full rounded-full cursor-pointer shadow-[0_0_0_6px_#3a200d,0_0_0_9px_#e59a1b,0_24px_56px_rgba(0,0,0,0.85)]"
+      ></canvas>
+
+      <!-- Ronde gouden DRAAI-knop exact in het midden -->
+      <button id="spinBtn" type="button" class="center-spin-btn" aria-label="Draai aan Het Twijfelrad">
+        DRAAI
+      </button>
+    </div>
+
+    <!-- Statusbalk onder het rad -->
+    <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-[#d8be9a] mt-3 text-center">
+      <span id="remainingInfo">18 dranken actief op jouw toestel</span>
+      <span id="modeBadge" class="hidden text-[#f5c344] font-semibold">• Spelersmodus</span>
+    </div>
+
+    <!-- Uitklapbaar paneel: Persoonlijke lijst op dit toestel -->
+    <section
+      id="listPanel"
+      class="hidden w-full bg-[#221309] border border-[#f5c344]/45 rounded-2xl p-4 sm:p-5 mt-5 shadow-2xl"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3 border-b border-[#f5c344]/20">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#f5c344]">Jouw persoonlijke drankenlijst</h2>
+          <p class="text-xs text-[#d8be9a]">
+            Al gedronken? Verwijder ze hier — dit geldt alleen op jouw eigen telefoon of computer.
+          </p>
+        </div>
+        <button
+          id="resetPersonalBtn"
+          type="button"
+          class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#f5c344] to-[#e59a1b] text-[#1b0e05] text-xs font-extrabold shadow hover:brightness-105 transition"
+        >
+          ↺ Herstel 18 dranken
+        </button>
+      </div>
+
+      <div id="itemsList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+    </section>
+  </main>
+
+  <!-- Winnaars Pop-up (exact volgens gevraagde stijl en knoppen) -->
+  <div
+    id="winnerModal"
+    class="fixed inset-0 bg-[#080402]/85 backdrop-blur-xs hidden items-center justify-center p-4 z-40"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-card-anim relative w-full max-w-md rounded-3xl border-2 border-[#f5c344] bg-[radial-gradient(circle_at_top,#2d180b,#170c06_75%)] px-6 pt-11 pb-6 text-center shadow-[0_0_45px_rgba(229,154,27,0.28),0_28px_65px_rgba(0,0,0,0.9)]">
+      <!-- Borrelglas-icoon bovenaan de gouden rand -->
+      <div
+        class="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl border-2 border-[#170c06] bg-gradient-to-br from-[#f5c344] to-[#c77b0c] flex items-center justify-center text-3xl shadow-lg"
+        aria-hidden="true"
+      >
+        🥃
+      </div>
+
+      <!-- Badge -->
+      <span class="inline-block bg-[#8f1d18] text-[#ffe8c2] border border-[#f5c344]/40 text-[11px] font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full">
+        CHIRO "WIJ" KOERSEL • HET TWIJFELRAD
+      </span>
+
+      <!-- Koptekst -->
+      <p class="mt-3 text-xs sm:text-sm font-extrabold tracking-widest uppercase text-[#f5c344]">
+        HET TWIJFELRAD HEEFT GESPROKEN!
+      </p>
+      <p class="mt-1 mb-4 text-lg sm:text-xl font-semibold text-[#fff5e6]">
+        Laat je verrassen door:
+      </p>
+
+      <!-- Kader met gekozen drank en cursief zinnetje -->
+      <div class="rounded-2xl bg-[#0f0804]/80 border border-[#f5c344]/45 px-4 py-5 mb-5">
+        <div id="winnerText" class="font-serif-display text-3xl sm:text-4xl font-bold text-[#f5c344] leading-tight"></div>
+        <p id="winnerTagline" class="mt-2.5 text-sm sm:text-base italic text-[#d8be9a] leading-relaxed"></p>
+      </div>
+
+      <!-- ALLEEN de twee gevraagde knoppen -->
+      <div class="flex flex-col gap-2.5">
+        <button
+          id="spinAgainBtn"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-b from-[#f5c344] to-[#e59a1b] border border-[#ffe8af]/70 text-[#1b0e05] font-extrabold text-base shadow-lg hover:brightness-105 active:scale-[0.99] transition"
+        >
+          ↻ Nog een keer draaien
+        </button>
+        <button
+          id="closeWinnerBtn"
+          type="button"
+          class="w-full py-3 px-5 rounded-xl bg-[#221309] hover:bg-[#2d190c] border border-[#f5c344]/35 text-[#f5c344] font-bold text-sm transition"
+        >
+          Sluiten
+        </button>
       </div>
     </div>
   </div>
 
-  <div id="qrModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="badge">Chiro "Wij" Koersel</div>
-      <h2 style="margin:10px 0 4px;">Het Twijfelrad</h2>
-      <p class="subtitle">Scan &amp; Draai aan het rad!</p>
-      <div id="qrcode"></div>
-      <div id="qrUrlText" class="url-box"></div>
-      <div style="margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button id="downloadQrBtn" type="button">Download PNG</button>
-        <button id="closeQrBtn" type="button">Sluiten</button>
+  <!-- QR-Code Pop-up -->
+  <div
+    id="qrModal"
+    class="fixed inset-0 bg-[#080402]/85 backdrop-blur-xs hidden items-center justify-center p-4 z-40"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-card-anim relative w-full max-w-md rounded-3xl border-2 border-[#f5c344] bg-[radial-gradient(circle_at_top,#2d180b,#170c06_75%)] px-6 pt-11 pb-6 text-center shadow-[0_0_45px_rgba(229,154,27,0.28),0_28px_65px_rgba(0,0,0,0.9)]">
+      <div
+        class="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl border-2 border-[#170c06] bg-gradient-to-br from-[#f5c344] to-[#c77b0c] flex items-center justify-center text-3xl shadow-lg"
+        aria-hidden="true"
+      >
+        📱
+      </div>
+
+      <span class="inline-block bg-[#8f1d18] text-[#ffe8c2] border border-[#f5c344]/40 text-[11px] font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full">
+        CHIRO "WIJ" KOERSEL • HET TWIJFELRAD
+      </span>
+
+      <h2 class="font-serif-display text-2xl font-bold text-[#f5c344] mt-3">Scan &amp; Draai mee!</h2>
+      <p class="text-xs sm:text-sm text-[#d8be9a] mt-1">
+        Iedereen die deze code scant krijgt zijn eigen lijst op zijn telefoon.
+      </p>
+
+      <div class="inline-flex p-3.5 bg-white rounded-2xl my-4 shadow-inner">
+        <div id="qrcode"></div>
+      </div>
+
+      <div id="qrUrlText" class="text-[11px] break-all bg-[#110905] border border-[#f5c344]/25 rounded-xl px-3 py-2 text-[#d8be9a] mb-4"></div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          id="downloadQrBtn"
+          type="button"
+          class="py-3 px-4 rounded-xl bg-gradient-to-b from-[#f5c344] to-[#e59a1b] text-[#1b0e05] font-extrabold text-sm hover:brightness-105 transition"
+        >
+          ⬇ Download PNG
+        </button>
+        <button
+          id="closeQrBtn"
+          type="button"
+          class="py-3 px-4 rounded-xl bg-[#221309] hover:bg-[#2d190c] border border-[#f5c344]/35 text-[#fff5e6] font-bold text-sm transition"
+        >
+          Sluiten
+        </button>
       </div>
     </div>
   </div>
 
-  <footer>Chiro "Wij" Koersel — Het Twijfelrad — Laat je verrassen</footer>
+  <!-- Feedback melding (vervangt alert) -->
+  <div
+    id="toastMsg"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#221309] border border-[#f5c344] text-[#fff5e6] text-xs sm:text-sm font-semibold shadow-xl"
+  ></div>
+
+  <footer class="mt-6 text-center text-xs text-[#d8be9a]/80">
+    Chiro "Wij" Koersel — Het Twijfelrad — Laat je verrassen
+  </footer>
 
   <script>
+    // Exact de 18 gevraagde dranken
     const DEFAULT_ITEMS = [
-      "Witte jenever", "Cactusjenever", "Citroenjenever", "Bessenjenever",
-      "Appeljenever", "Mango Passiejenever", "Wafeljenever", "Peerjenever",
-      "Vanillejenever", "Chocoladejenever", "Hazelnootjenever", "Meloenjenever",
-      "Crème Bruléejenever", "Carameljenever", "JÄGERMEISTER", "Baileys",
-      "Amaretto", "Limoncello"
+      "Witte jenever",
+      "Cactusjenever",
+      "Citroenjenever",
+      "Bessenjenever",
+      "Appeljenever",
+      "Mango Passiejenever",
+      "Wafeljenever",
+      "Peerjenever",
+      "Vanillejenever",
+      "Chocoladejenever",
+      "Hazelnootjenever",
+      "Meloenjenever",
+      "Crème Bruléejenever",
+      "Carameljenever",
+      "JÄGERMEISTER",
+      "Baileys",
+      "Amaretto",
+      "Limoncello"
     ];
 
+    // Bijbehorende leuke proost-zinnetjes per drank
     const TAGLINES = {
-      "Witte jenever": "Klassieker van de toog — recht vooruit en geen flauwekul.",
-      "Cactusjenever": "Prikkelend begin, zachte afdronk.",
-      "Citroenjenever": "Fris, zuur en klaar voor de volgende ronde.",
-      "Bessenjenever": "Zoet als een glimlach, sterk als een Chiro-avond.",
-      "Appeljenever": "Klinkt onschuldig, tikt toch gezellig door.",
-      "Mango Passiejenever": "Tropische omweg — even doen alsof het zomer is in Koersel.",
-      "Wafeljenever": "Kermis in een glaasje, zonder de wachtrij.",
-      "Peerjenever": "Sap van de boom, feest in de keel.",
-      "Vanillejenever": "Zacht, romig en gevaarlijk vlot weg te tikken.",
-      "Chocoladejenever": "Dessert en borrel in één slok.",
-      "Hazelnootjenever": "Nootachtig en warm — ideaal om te klinken.",
-      "Meloenjenever": "Zomers zoet, voor je het weet is je glas leeg.",
-      "Crème Bruléejenever": "Met een vleugje gebrande suiker — chique op de toog.",
-      "Carameljenever": "Plakt niet aan je vingers, maar blijft wel hangen.",
-      "JÄGERMEISTER": "IJskoud en kruidig — tijd voor een luide santé!",
-      "Baileys": "Fluweelzacht excuus om nog even te blijven plakken.",
-      "Amaretto": "Amandelcharme met een stevige knipoog.",
-      "Limoncello": "Zonnig zuurtje — één slok en je zit in het zuiden."
+      "Witte jenever": "\"Klassieker van de toog — recht vooruit en geen flauwekul.\"",
+      "Cactusjenever": "\"Prikkelend begin, verrassend zachte afdronk.\"",
+      "Citroenjenever": "\"Fris, zuur en helemaal klaar voor de volgende ronde.\"",
+      "Bessenjenever": "\"Zoet als een glimlach, sterk als een Chiro-avond.\"",
+      "Appeljenever": "\"Klinkt heel onschuldig, maar tikt gezellig door.\"",
+      "Mango Passiejenever": "\"Tropische omweg — even doen alsof het zomer is in Koersel.\"",
+      "Wafeljenever": "\"Kermis in een glaasje, zonder de wachtrij.\"",
+      "Peerjenever": "\"Sap van de boom, feest in de keel.\"",
+      "Vanillejenever": "\"Zacht, romig en gevaarlijk vlot weg te tikken.\"",
+      "Chocoladejenever": "\"Dessert en borrel in één enkele slok.\"",
+      "Hazelnootjenever": "\"Nootachtig en warm — ideaal om samen te klinken.\"",
+      "Meloenjenever": "\"Zomers zoet, voor je het weet is je glas alweer leeg.\"",
+      "Crème Bruléejenever": "\"Met een vleugje gebrande suiker — pure luxe aan de toog.\"",
+      "Carameljenever": "\"Plakt niet aan je vingers, maar blijft heerlijk hangen.\"",
+      "JÄGERMEISTER": "\"IJskoud en kruidig — tijd voor een luide santé!\"",
+      "Baileys": "\"Fluweelzacht excuus om nog even te blijven plakken.\"",
+      "Amaretto": "\"Amandelcharme met een stevige knipoog.\"",
+      "Limoncello": "\"Zonnig zuurtje — één slok en je zit in Italië.\""
     };
 
-    // Klassieke, heldere radkleuren zoals in het eerste ontwerp
-    const COLORS = [
-      "#d92b2b", "#f4c44e", "#2a9d8f", "#e76f51", "#457b9d", "#9b5de5",
-      "#f15bb5", "#00bbf9", "#52b788", "#f77f00", "#8d5b4c", "#3a86ff"
+    // Afwisselende vakkleuren in donkerbruin, goud/amber en dieprood (deelbaar op 18 zonder botsing)
+    const SLICE_COLORS = [
+      "#8f1d18", // dieprood
+      "#c87d14", // goud/amber
+      "#241308", // donkerbruin
+      "#e59a1b", // warm amber
+      "#4e2611", // kastanjebruin
+      "#a6251d"  // robijnrood
     ];
 
-    const STORAGE_KEY = "twijfelrad_chiro_wij_koersel_v1";
+    const STORAGE_KEY = "twijfelrad_chiro_wij_koersel_18_v1";
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "play") {
-      document.getElementById("modeInfo").textContent = "• Spelersmodus";
+      document.getElementById("modeBadge").classList.remove("hidden");
     }
 
-    function loadItems() {
+    function loadPersonalItems() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return [...DEFAULT_ITEMS];
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length >= 2) return parsed;
-      } catch (_) {}
+      } catch (e) {
+        console.warn("Kon localStorage niet lezen:", e);
+      }
       return [...DEFAULT_ITEMS];
     }
 
-    function saveItems() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (_) {}
+    function savePersonalItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        console.warn("Kon localStorage niet opslaan:", e);
+      }
     }
 
-    let items = loadItems();
+    let items = loadPersonalItems();
     let muted = false;
-    let angle = 0;
-    let spinning = false;
+    let currentAngle = 0;
+    let isSpinning = false;
+    let audioCtx = null;
 
+    const wheelContainer = document.getElementById("wheelContainer");
     const canvas = document.getElementById("wheel");
     const ctx = canvas.getContext("2d");
     const pointerEl = document.getElementById("pointer");
+    const spinBtn = document.getElementById("spinBtn");
+    const muteBtn = document.getElementById("muteBtn");
     const listBtn = document.getElementById("listBtn");
     const listPanel = document.getElementById("listPanel");
     const itemsList = document.getElementById("itemsList");
     const resetPersonalBtn = document.getElementById("resetPersonalBtn");
     const remainingInfo = document.getElementById("remainingInfo");
-    const muteBtn = document.getElementById("muteBtn");
-    const spinBtn = document.getElementById("spinBtn");
     const winnerModal = document.getElementById("winnerModal");
     const winnerText = document.getElementById("winnerText");
     const winnerTagline = document.getElementById("winnerTagline");
@@ -350,254 +440,436 @@
     const closeWinnerBtn = document.getElementById("closeWinnerBtn");
     const qrBtn = document.getElementById("qrBtn");
     const qrModal = document.getElementById("qrModal");
-    const closeQrBtn = document.getElementById("closeQrBtn");
     const downloadQrBtn = document.getElementById("downloadQrBtn");
+    const closeQrBtn = document.getElementById("closeQrBtn");
+    const toastMsg = document.getElementById("toastMsg");
 
-    function playTick() {
+    function showToast(message) {
+      toastMsg.textContent = message;
+      toastMsg.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toastMsg.classList.add("hidden");
+      }, 2400);
+    }
+
+    // Web Audio API klikgeluid bij elk vakje
+    function playTickSound() {
       pointerEl.classList.add("tick");
-      setTimeout(() => pointerEl.classList.remove("tick"), 65);
+      clearTimeout(playTickSound._tickTimer);
+      playTickSound._tickTimer = setTimeout(() => pointerEl.classList.remove("tick"), 65);
+
       if (muted) return;
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const audioCtx = new AudioCtx();
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "triangle";
-        osc.frequency.value = 780;
-        gain.gain.value = 0.06;
+        osc.frequency.setValueAtTime(780, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(320, audioCtx.currentTime + 0.03);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.032);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.03);
-      } catch (_) {}
+        osc.stop(audioCtx.currentTime + 0.035);
+      } catch (e) {
+        // Negeer als browser autoplay blokkeert
+      }
     }
 
+    // Feestelijk overwinningsakkoord
+    function playWinSound() {
+      if (muted) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = audioCtx.currentTime + idx * 0.07;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.07, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // Confetti animatie in goud, amber, dieprood en crème
     function launchConfetti() {
       const c = document.getElementById("confettiCanvas");
       const cctx = c.getContext("2d");
       c.width = window.innerWidth;
       c.height = window.innerHeight;
-      const pieces = Array.from({ length: 85 }, () => ({
+      const palette = ["#f5c344", "#e59a1b", "#8f1d18", "#fff5e6", "#c87d14"];
+      const pieces = Array.from({ length: 95 }, () => ({
         x: Math.random() * c.width,
-        y: -20 - Math.random() * 120,
+        y: -20 - Math.random() * 140,
         r: 4 + Math.random() * 6,
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
-        vy: 2.5 + Math.random() * 4.5,
-        vx: -2 + Math.random() * 4,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.6 + Math.random() * 4.4,
+        vx: -2.2 + Math.random() * 4.4,
         rot: Math.random() * Math.PI * 2,
         vr: -0.15 + Math.random() * 0.3
       }));
+
       let frames = 0;
-      function step() {
+      function animateConfetti() {
         cctx.clearRect(0, 0, c.width, c.height);
-        pieces.forEach(p => {
-          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
           cctx.save();
           cctx.translate(p.x, p.y);
           cctx.rotate(p.rot);
           cctx.fillStyle = p.color;
           cctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
           cctx.restore();
-        });
+        }
         frames++;
-        if (frames < 120) requestAnimationFrame(step);
-        else cctx.clearRect(0, 0, c.width, c.height);
+        if (frames < 130) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          cctx.clearRect(0, 0, c.width, c.height);
+        }
       }
-      requestAnimationFrame(step);
+      requestAnimationFrame(animateConfetti);
     }
 
-    function drawWheel() {
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const r = cx - 8;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Responsieve canvas-resolutie instellen en rad tekenen
+    function resizeAndDrawWheel() {
+      const size = Math.max(280, Math.floor(wheelContainer.clientWidth));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel(size);
+    }
 
-      const n = items.length;
-      const slice = (Math.PI * 2) / n;
+    function drawWheel(logicalSize) {
+      const size = logicalSize || wheelContainer.clientWidth || 460;
+      const cx = size / 2;
+      const cy = size / 2;
+      const outerRadius = cx - 10;
+      const innerCutout = size * 0.145;
 
-      // Buitenste klepper-pinnetjes zoals een klassiek rad
-      for (let i = 0; i < n; i++) {
-        const start = angle + i * slice;
-        const end = start + slice;
+      ctx.clearRect(0, 0, size, size);
+
+      const count = items.length;
+      const sliceAngle = (Math.PI * 2) / count;
+
+      // Buitenste donkerbruine & gouden ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerRadius + 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#3a1e0b";
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "#f5c344";
+      ctx.stroke();
+
+      // Vakken tekenen
+      for (let i = 0; i < count; i++) {
+        const start = currentAngle + i * sliceAngle;
+        const end = start + sliceAngle;
+
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r, start, end);
+        ctx.arc(cx, cy, outerRadius, start, end);
         ctx.closePath();
-        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fillStyle = SLICE_COLORS[i % SLICE_COLORS.length];
         ctx.fill();
-        ctx.strokeStyle = "#171014";
-        ctx.lineWidth = 2;
+
+        // Gouden scheidingslijn
+        ctx.strokeStyle = "rgba(245, 195, 68, 0.38)";
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
+        // Radiale tekst per vak
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.rotate(start + slice / 2);
+        ctx.rotate(start + sliceAngle / 2);
         ctx.textAlign = "right";
-        ctx.fillStyle = "#fff";
-        ctx.font = n > 14 ? "bold 14px system-ui, sans-serif" : "bold 16px system-ui, sans-serif";
-        ctx.shadowColor = "rgba(0,0,0,0.65)";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff5e6";
+
+        const baseFontSize = count > 14 ? Math.max(10.5, size * 0.025) : Math.max(12, size * 0.029);
+        ctx.font = `700 ${baseFontSize.toFixed(1)}px Inter, system-ui, sans-serif`;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
         ctx.shadowBlur = 4;
-        ctx.fillText(items[i], r - 20, 5);
+
+        // Veilige tekstbreedte tussen buitenrand en middenknop
+        const maxTextWidth = outerRadius - innerCutout - 24;
+        ctx.fillText(items[i], outerRadius - 20, 0, maxTextWidth);
         ctx.restore();
 
-        const pegX = cx + Math.cos(start) * (r - 4);
-        const pegY = cy + Math.sin(start) * (r - 4);
+        // Gouden lichtpuntjes op de scheidingslijnen van de vakken
+        const pegX = cx + Math.cos(start) * (outerRadius + 1.5);
+        const pegY = cy + Math.sin(start) * (outerRadius + 1.5);
         ctx.beginPath();
-        ctx.arc(pegX, pegY, 4, 0, Math.PI * 2);
-        ctx.fillStyle = "#fff7ed";
+        ctx.arc(pegX, pegY, Math.max(3, size * 0.008), 0, Math.PI * 2);
+        ctx.fillStyle = "#ffe599";
         ctx.fill();
       }
 
-      // Middenkap
+      // Binnenring rondom de DRAAI-knop
       ctx.beginPath();
-      ctx.arc(cx, cy, 40, 0, Math.PI * 2);
-      ctx.fillStyle = "#171014";
+      ctx.arc(cx, cy, innerCutout, 0, Math.PI * 2);
+      ctx.fillStyle = "#1b0f08";
       ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "#f4c44e";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#f5c344";
       ctx.stroke();
     }
 
-    function renderList() {
-      listBtn.textContent = `Mijn lijst (${items.length})`;
-      remainingInfo.textContent = `${items.length} dranken over op jouw toestel`;
-      itemsList.innerHTML = items.map((name, i) => `
-        <div class="chip">
-          <span>${i + 1}. ${name}</span>
-          <button type="button" data-idx="${i}" ${items.length <= 2 ? "disabled" : ""}>Verwijder</button>
+    // Persoonlijke lijst op het startscherm bijwerken
+    function renderPersonalList() {
+      listBtn.textContent = `🍹 Mijn lijst (${items.length})`;
+      remainingInfo.textContent = `${items.length} dranken actief op jouw toestel`;
+
+      itemsList.innerHTML = items.map((drink, index) => `
+        <div class="flex items-center justify-between gap-2 bg-[#160c06] border border-[#f5c344]/20 rounded-xl px-3 py-2 text-xs sm:text-sm">
+          <span class="truncate text-[#fff5e6]">
+            <strong class="text-[#f5c344] mr-1">${index + 1}.</strong>${drink}
+          </span>
+          <button
+            type="button"
+            data-remove-index="${index}"
+            ${items.length <= 2 ? "disabled" : ""}
+            class="shrink-0 px-2.5 py-1 rounded-lg bg-[#8f1d18]/75 hover:bg-[#8f1d18] disabled:opacity-40 border border-[#f5c344]/25 text-[#ffe8c2] text-[11px] font-bold transition"
+          >
+            Al gedronken
+          </button>
         </div>
       `).join("");
 
-      itemsList.querySelectorAll("button[data-idx]").forEach(btn => {
+      itemsList.querySelectorAll("button[data-remove-index]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          if (items.length <= 2) return;
-          items.splice(Number(btn.dataset.idx), 1);
-          saveItems();
-          renderList();
-          drawWheel();
+          if (items.length <= 2) {
+            showToast("Er moeten minstens 2 dranken op het rad blijven staan.");
+            return;
+          }
+          const idx = Number(btn.dataset.removeIndex);
+          const removedName = items[idx];
+          items.splice(idx, 1);
+          savePersonalItems();
+          renderPersonalList();
+          resizeAndDrawWheel();
+          showToast(`"${removedName}" verwijderd uit jouw lijst.`);
         });
       });
     }
 
+    // Draai-animatie uitvoeren
     function spinWheel() {
-      if (spinning || items.length === 0) return;
-      spinning = true;
+      if (isSpinning || items.length === 0) return;
+      isSpinning = true;
       spinBtn.disabled = true;
 
-      const duration = 4200;
-      const startAngle = angle;
-      const extraSpins = (Math.PI * 2) * (6 + Math.random() * 4);
+      const duration = 4400;
+      const startAngle = currentAngle;
+      const extraRotations = (Math.PI * 2) * (6 + Math.random() * 4.5);
       const startTime = performance.now();
-      const slice = (Math.PI * 2) / items.length;
-      let lastTickIndex = -1;
+      const sliceAngle = (Math.PI * 2) / items.length;
+      let lastTickSlice = -1;
 
-      function frame(now) {
-        const t = Math.min((now - startTime) / duration, 1);
-        const eased = 1 - Math.pow(1 - t, 3);
-        angle = startAngle + extraSpins * eased;
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // Soepele vertraging op het einde
+        const eased = 1 - Math.pow(1 - progress, 3.2);
+        currentAngle = startAngle + extraRotations * eased;
 
-        const pointerAngle = (Math.PI * 1.5 - angle) % (Math.PI * 2);
-        const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
-        const currentIdx = Math.floor(normalized / slice) % items.length;
-        if (currentIdx !== lastTickIndex) {
-          playTick();
-          lastTickIndex = currentIdx;
+        // Bereken welk vakje onder de bovenste wijzer (1.5 * PI) zit
+        const pointerPos = (Math.PI * 1.5 - currentAngle) % (Math.PI * 2);
+        const normalized = (pointerPos + Math.PI * 2) % (Math.PI * 2);
+        const activeIndex = Math.floor(normalized / sliceAngle) % items.length;
+
+        if (activeIndex !== lastTickSlice) {
+          playTickSound();
+          lastTickSlice = activeIndex;
         }
 
-        drawWheel();
-        if (t < 1) {
-          requestAnimationFrame(frame);
+        drawWheel(wheelContainer.clientWidth);
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
         } else {
-          spinning = false;
+          isSpinning = false;
           spinBtn.disabled = false;
-          const chosen = items[currentIdx];
-          winnerText.textContent = chosen;
-          winnerTagline.textContent = TAGLINES[chosen] || "Laat je verrassen — santé!";
-          winnerModal.classList.add("open");
+
+          const chosenDrink = items[activeIndex];
+          winnerText.textContent = chosenDrink;
+          winnerTagline.textContent = TAGLINES[chosenDrink] || "\"Laat je verrassen — santé!\"";
+
+          winnerModal.classList.remove("hidden");
+          winnerModal.classList.add("flex");
+          playWinSound();
           launchConfetti();
         }
       }
-      requestAnimationFrame(frame);
+
+      requestAnimationFrame(step);
     }
 
-    function getPlayUrl() {
+    // URL met ?mode=play opbouwen voor de QR-code
+    function getSharePlayUrl() {
       const url = new URL(window.location.href);
       url.searchParams.set("mode", "play");
       return url.toString();
     }
 
     function openQrModal() {
-      const playUrl = getPlayUrl();
-      const container = document.getElementById("qrcode");
-      container.innerHTML = "";
-      new QRCode(container, { text: playUrl, width: 200, height: 200 });
+      const playUrl = getSharePlayUrl();
+      const qrBox = document.getElementById("qrcode");
+      qrBox.innerHTML = "";
+      new QRCode(qrBox, {
+        text: playUrl,
+        width: 196,
+        height: 196,
+        colorDark: "#140c06",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
       document.getElementById("qrUrlText").textContent = playUrl;
-      qrModal.classList.add("open");
+      qrModal.classList.remove("hidden");
+      qrModal.classList.add("flex");
     }
 
-    function downloadPoster() {
-      const qrImg = document.querySelector("#qrcode img") || document.querySelector("#qrcode canvas");
-      if (!qrImg) return;
+    // Kant-en-klare Chiro "Wij" Koersel poster exporteren als PNG
+    function downloadPosterPng() {
+      const qrSource = document.querySelector("#qrcode img") || document.querySelector("#qrcode canvas");
+      if (!qrSource) {
+        showToast("QR-code wordt nog geladen, probeer opnieuw.");
+        return;
+      }
+
       const poster = document.createElement("canvas");
-      poster.width = 700;
-      poster.height = 920;
-      const pctx = poster.getContext("2d");
-      pctx.fillStyle = "#171014";
-      pctx.fillRect(0, 0, poster.width, poster.height);
+      poster.width = 760;
+      poster.height = 1000;
+      const p = poster.getContext("2d");
 
-      pctx.fillStyle = "#d92b2b";
-      pctx.fillRect(180, 50, 340, 44);
-      pctx.fillStyle = "#fff";
-      pctx.font = "bold 20px system-ui, sans-serif";
-      pctx.textAlign = "center";
-      pctx.fillText('CHIRO "WIJ" KOERSEL', 350, 79);
+      // Achtergrond
+      p.fillStyle = "#140c06";
+      p.fillRect(0, 0, poster.width, poster.height);
 
-      pctx.fillStyle = "#f4c44e";
-      pctx.font = "bold 52px system-ui, sans-serif";
-      pctx.fillText("Het Twijfelrad", 350, 165);
+      // Gouden buitenkader
+      p.strokeStyle = "#f5c344";
+      p.lineWidth = 6;
+      p.strokeRect(24, 24, poster.width - 48, poster.height - 48);
 
-      pctx.fillStyle = "#fff7ed";
-      pctx.font = "28px system-ui, sans-serif";
-      pctx.fillText("Laat je verrassen", 350, 215);
+      // Badge bovenaan
+      p.fillStyle = "#8f1d18";
+      p.fillRect(170, 68, 420, 48);
+      p.fillStyle = "#ffe8c2";
+      p.font = "bold 20px Inter, system-ui, sans-serif";
+      p.textAlign = "center";
+      p.fillText('CHIRO "WIJ" KOERSEL', 380, 99);
 
-      pctx.fillStyle = "#fff";
-      pctx.fillRect(190, 260, 320, 320);
-      pctx.drawImage(qrImg, 210, 280, 280, 280);
+      // Titel & Ondertitel
+      p.fillStyle = "#f5c344";
+      p.font = "bold 62px Georgia, serif";
+      p.fillText("Het Twijfelrad", 380, 195);
 
-      pctx.fillStyle = "#fff7ed";
-      pctx.font = "bold 26px system-ui, sans-serif";
-      pctx.fillText("Scan & Draai aan het rad!", 350, 650);
+      p.fillStyle = "#fff5e6";
+      p.font = "28px Inter, system-ui, sans-serif";
+      p.fillText("Laat je verrassen", 380, 245);
+
+      // Witte QR-kaart
+      p.fillStyle = "#ffffff";
+      p.fillRect(205, 295, 350, 350);
+      p.drawImage(qrSource, 225, 315, 310, 310);
+
+      // Instructie onderaan
+      p.fillStyle = "#f5c344";
+      p.font = "bold 30px Inter, system-ui, sans-serif";
+      p.fillText("Scan & Draai aan het rad!", 380, 725);
+
+      p.fillStyle = "#d8be9a";
+      p.font = "21px Inter, system-ui, sans-serif";
+      p.fillText("18 jenevers & shotjes • Vink op je eigen gsm af wat je al dronk", 380, 770);
 
       const link = document.createElement("a");
-      link.download = "twijfelrad-chiro-wij-koersel.png";
+      link.download = "Het-Twijfelrad-Chiro-Wij-Koersel.png";
       link.href = poster.toDataURL("image/png");
       link.click();
+      showToast("Poster met QR-code gedownload!");
     }
 
+    // Event listeners
     spinBtn.addEventListener("click", spinWheel);
     canvas.addEventListener("click", spinWheel);
+
     muteBtn.addEventListener("click", () => {
       muted = !muted;
-      muteBtn.textContent = muted ? "Geluid: Uit" : "Geluid: Aan";
+      muteBtn.textContent = muted ? "🔇 Geluid: Uit" : "🔊 Geluid: Aan";
     });
-    listBtn.addEventListener("click", () => listPanel.classList.toggle("open"));
+
+    listBtn.addEventListener("click", () => {
+      listPanel.classList.toggle("hidden");
+    });
+
     resetPersonalBtn.addEventListener("click", () => {
       items = [...DEFAULT_ITEMS];
-      saveItems();
-      renderList();
-      drawWheel();
+      savePersonalItems();
+      renderPersonalList();
+      resizeAndDrawWheel();
+      showToast("Alle 18 dranken zijn hersteld op jouw toestel!");
     });
-    qrBtn.addEventListener("click", openQrModal);
-    closeQrBtn.addEventListener("click", () => qrModal.classList.remove("open"));
-    downloadQrBtn.addEventListener("click", downloadPoster);
+
     spinAgainBtn.addEventListener("click", () => {
-      winnerModal.classList.remove("open");
+      winnerModal.classList.add("hidden");
+      winnerModal.classList.remove("flex");
       spinWheel();
     });
-    closeWinnerBtn.addEventListener("click", () => winnerModal.classList.remove("open"));
 
-    renderList();
-    drawWheel();
+    closeWinnerBtn.addEventListener("click", () => {
+      winnerModal.classList.add("hidden");
+      winnerModal.classList.remove("flex");
+    });
+
+    winnerModal.addEventListener("click", (e) => {
+      if (e.target === winnerModal) {
+        winnerModal.classList.add("hidden");
+        winnerModal.classList.remove("flex");
+      }
+    });
+
+    qrBtn.addEventListener("click", openQrModal);
+    downloadQrBtn.addEventListener("click", downloadPosterPng);
+
+    closeQrBtn.addEventListener("click", () => {
+      qrModal.classList.add("hidden");
+      qrModal.classList.remove("flex");
+    });
+
+    qrModal.addEventListener("click", (e) => {
+      if (e.target === qrModal) {
+        qrModal.classList.add("hidden");
+        qrModal.classList.remove("flex");
+      }
+    });
+
+    window.addEventListener("resize", resizeAndDrawWheel);
+
+    window.onload = function () {
+      renderPersonalList();
+      resizeAndDrawWheel();
+    };
   </script>
 </body>
 </html>
