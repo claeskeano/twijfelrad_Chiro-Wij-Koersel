@@ -227,7 +227,6 @@
       font-size: 13px;
       text-align: center;
     }
-    .admin-only.hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -242,7 +241,7 @@
     <div class="toolbar">
       <button id="muteBtn" type="button">Geluid: Aan</button>
       <button id="listBtn" type="button">Mijn lijst (18)</button>
-      <button id="qrBtn" type="button" class="admin-only">QR-Code</button>
+      <button id="qrBtn" type="button">QR-Code</button>
     </div>
   </header>
 
@@ -280,7 +279,7 @@
     </div>
   </div>
 
-  <div id="qrModal" class="modal-backdrop admin-only">
+  <div id="qrModal" class="modal-backdrop">
     <div class="modal">
       <div class="badge">Chiro "Wij" Koersel</div>
       <h2 style="margin:10px 0 4px;">Het Twijfelrad</h2>
@@ -336,7 +335,6 @@
     const IS_PLAY_MODE = params.get("mode") === "play";
 
     if (IS_PLAY_MODE) {
-      document.querySelectorAll(".admin-only").forEach(el => el.classList.add("hidden"));
       document.getElementById("modeInfo").textContent = "• Spelersmodus";
     }
 
@@ -547,7 +545,6 @@
     }
 
     function openQrModal() {
-      if (IS_PLAY_MODE) return;
       const playUrl = getPlayUrl();
       const container = document.getElementById("qrcode");
       container.innerHTML = "";
