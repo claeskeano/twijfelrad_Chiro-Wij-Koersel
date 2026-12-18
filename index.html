@@ -325,3 +325,307 @@
       "Amaretto": "Amandelcharme met een stevige knipoog.",
       "Limoncello": "Zonnig zuurtje — één slok en je zit in het zuiden."
     };
+
+    const COLORS = [
+      "#d92b2b", "#e6b83a", "#25897d", "#df6544", "#3b6e9c", "#8c4fd9",
+      "#e04ca1", "#189ad3", "#43a074", "#ea7317", "#855243", "#3677e8"
+    ];
+
+    const STORAGE_KEY = "twijfelrad_chiro_wij_koersel_v1";
+    const params = new URLSearchParams(window.location.search);
+    const IS_PLAY_MODE = params.get("mode") === "play";
+
+    if (IS_PLAY_MODE) {
+      document.querySelectorAll(".admin-only").forEach(el => el.classList.add("hidden"));
+      document.getElementById("modeInfo").textContent = "• Spelersmodus";
+    }
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_ITEMS];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length >= 2) return parsed;
+      } catch (_) {}
+      return [...DEFAULT_ITEMS];
+    }
+
+    function saveItems() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (_) {}
+    }
+
+    let items = loadItems();
+    let muted = false;
+    let angle = 0;
+    let spinning = false;
+    let lastWinnerIndex = -1;
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const pointerEl = document.getElementById("pointer");
+    const listBtn = document.getElementById("listBtn");
+    const listPanel = document.getElementById("listPanel");
+    const itemsList = document.getElementById("itemsList");
+    const resetPersonalBtn = document.getElementById("resetPersonalBtn");
+    const remainingInfo = document.getElementById("remainingInfo");
+    const muteBtn = document.getElementById("muteBtn");
+    const spinBtn = document.getElementById("spinBtn");
+    const winnerModal = document.getElementById("winnerModal");
+    const winnerText = document.getElementById("winnerText");
+    const winnerTagline = document.getElementById("winnerTagline");
+    const spinAgainBtn = document.getElementById("spinAgainBtn");
+    const removeWinnerBtn = document.getElementById("removeWinnerBtn");
+    const qrBtn = document.getElementById("qrBtn");
+    const qrModal = document.getElementById("qrModal");
+    const closeQrBtn = document.getElementById("closeQrBtn");
+    const downloadQrBtn = document.getElementById("downloadQrBtn");
+
+    function playTick() {
+      pointerEl.classList.add("tick");
+      setTimeout(() => pointerEl.classList.remove("tick"), 65);
+      if (muted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 820;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.028);
+      } catch (_) {}
+    }
+
+    function launchConfetti() {
+      const c = document.getElementById("confettiCanvas");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * c.width,
+        y: -20 - Math.random() * 120,
+        r: 4 + Math.random() * 6,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        vy: 2.5 + Math.random() * 4.5,
+        vx: -2 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vr: -0.15 + Math.random() * 0.3
+      }));
+      let frames = 0;
+      function step() {
+        cctx.clearRect(0, 0, c.width, c.height);
+        pieces.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.color;
+          cctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+          cctx.restore();
+        });
+        frames++;
+        if (frames < 120) requestAnimationFrame(step);
+        else cctx.clearRect(0, 0, c.width, c.height);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function drawWheel() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 10;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const n = items.length;
+      const slice = (Math.PI * 2) / n;
+
+      for (let i = 0; i < n; i++) {
+        const start = angle + i * slice;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+        ctx.strokeStyle = "#0f0a0d";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fff";
+        ctx.font = n > 14 ? "bold 14px system-ui, sans-serif" : "bold 16px system-ui, sans-serif";
+        ctx.shadowColor = "rgba(0,0,0,0.7)";
+        ctx.shadowBlur = 4;
+        ctx.fillText(items[i], r - 18, 5);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+      ctx.fillStyle = "#180f14";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#f6c951";
+      ctx.stroke();
+    }
+
+    function renderList() {
+      listBtn.textContent = `Mijn lijst (${items.length})`;
+      remainingInfo.textContent = `${items.length} dranken over op jouw toestel`;
+      removeWinnerBtn.disabled = items.length <= 2;
+      itemsList.innerHTML = items.map((name, i) => `
+        <div class="chip">
+          <span>${i + 1}. ${name}</span>
+          <button type="button" data-idx="${i}" ${items.length <= 2 ? "disabled" : ""}>Weg</button>
+        </div>
+      `).join("");
+
+      itemsList.querySelectorAll("button[data-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (items.length <= 2) return;
+          items.splice(Number(btn.dataset.idx), 1);
+          saveItems();
+          renderList();
+          drawWheel();
+        });
+      });
+    }
+
+    function spinWheel() {
+      if (spinning || items.length === 0) return;
+      spinning = true;
+      spinBtn.disabled = true;
+
+      const duration = 4300;
+      const startAngle = angle;
+      const extraSpins = (Math.PI * 2) * (6 + Math.random() * 4);
+      const startTime = performance.now();
+      const slice = (Math.PI * 2) / items.length;
+      let lastTickIndex = -1;
+
+      function frame(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        angle = startAngle + extraSpins * eased;
+
+        const pointerAngle = (Math.PI * 1.5 - angle) % (Math.PI * 2);
+        const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+        const currentIdx = Math.floor(normalized / slice) % items.length;
+        if (currentIdx !== lastTickIndex) {
+          playTick();
+          lastTickIndex = currentIdx;
+        }
+
+        drawWheel();
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          spinning = false;
+          spinBtn.disabled = false;
+          lastWinnerIndex = currentIdx;
+          const chosen = items[currentIdx];
+          winnerText.textContent = chosen;
+          winnerTagline.textContent = TAGLINES[chosen] || "Laat je verrassen — santé!";
+          winnerModal.classList.add("open");
+          launchConfetti();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function getPlayUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", "play");
+      return url.toString();
+    }
+
+    function openQrModal() {
+      if (IS_PLAY_MODE) return;
+      const playUrl = getPlayUrl();
+      const container = document.getElementById("qrcode");
+      container.innerHTML = "";
+      new QRCode(container, { text: playUrl, width: 200, height: 200 });
+      document.getElementById("qrUrlText").textContent = playUrl;
+      qrModal.classList.add("open");
+    }
+
+    function downloadPoster() {
+      const qrImg = document.querySelector("#qrcode img") || document.querySelector("#qrcode canvas");
+      if (!qrImg) return;
+      const poster = document.createElement("canvas");
+      poster.width = 700;
+      poster.height = 920;
+      const pctx = poster.getContext("2d");
+      pctx.fillStyle = "#0f0a0d";
+      pctx.fillRect(0, 0, poster.width, poster.height);
+
+      pctx.fillStyle = "#d92b2b";
+      pctx.fillRect(180, 50, 340, 44);
+      pctx.fillStyle = "#fff";
+      pctx.font = "bold 20px system-ui, sans-serif";
+      pctx.textAlign = "center";
+      pctx.fillText('CHIRO "WIJ" KOERSEL', 350, 79);
+
+      pctx.fillStyle = "#f6c951";
+      pctx.font = "bold 52px system-ui, sans-serif";
+      pctx.fillText("Het Twijfelrad", 350, 165);
+
+      pctx.fillStyle = "#fff7ed";
+      pctx.font = "28px system-ui, sans-serif";
+      pctx.fillText("Laat je verrassen", 350, 215);
+
+      pctx.fillStyle = "#fff";
+      pctx.fillRect(190, 260, 320, 320);
+      pctx.drawImage(qrImg, 210, 280, 280, 280);
+
+      pctx.fillStyle = "#fff7ed";
+      pctx.font = "bold 26px system-ui, sans-serif";
+      pctx.fillText("Scan & Draai aan het rad!", 350, 650);
+
+      const link = document.createElement("a");
+      link.download = "twijfelrad-chiro-wij-koersel.png";
+      link.href = poster.toDataURL("image/png");
+      link.click();
+    }
+
+    spinBtn.addEventListener("click", spinWheel);
+    canvas.addEventListener("click", spinWheel);
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "Geluid: Uit" : "Geluid: Aan";
+    });
+    listBtn.addEventListener("click", () => listPanel.classList.toggle("open"));
+    resetPersonalBtn.addEventListener("click", () => {
+      items = [...DEFAULT_ITEMS];
+      saveItems();
+      renderList();
+      drawWheel();
+    });
+    qrBtn.addEventListener("click", openQrModal);
+    closeQrBtn.addEventListener("click", () => qrModal.classList.remove("open"));
+    downloadQrBtn.addEventListener("click", downloadPoster);
+    spinAgainBtn.addEventListener("click", () => {
+      winnerModal.classList.remove("open");
+      spinWheel();
+    });
+    removeWinnerBtn.addEventListener("click", () => {
+      if (lastWinnerIndex < 0 || items.length <= 2) return;
+      items.splice(lastWinnerIndex, 1);
+      saveItems();
+      winnerModal.classList.remove("open");
+      renderList();
+      drawWheel();
+    });
+
+    renderList();
+    drawWheel();
+  </script>
+</body>
+</html>
